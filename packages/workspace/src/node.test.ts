@@ -6,6 +6,7 @@ import {
 	mkdtemp,
 	readFile,
 	readlink,
+	realpath,
 	rm,
 	stat,
 	symlink,
@@ -264,7 +265,7 @@ describe("exportWorkspace with fileOutput", () => {
 		await writeFile(real, "old");
 		await symlink(real, link);
 		const output = fileOutput(link);
-		expect(output.temporary.startsWith(`${real}.`)).toBe(true);
+		expect(output.temporary.startsWith(`${await realpath(real)}.`)).toBe(true);
 		await exportWorkspace(workspace, small, { renderer, fonts, output });
 		expect((await lstat(link)).isSymbolicLink()).toBe(true);
 		expect(await readlink(link)).toBe(real);
