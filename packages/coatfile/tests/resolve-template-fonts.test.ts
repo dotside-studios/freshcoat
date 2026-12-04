@@ -131,6 +131,254 @@ describe("resolveTemplateFonts", () => {
 		expect(report.missing).toEqual(["Geist"]);
 	});
 
+	test("widens a declared Google stylesheet to the weights used", async () => {
+		const { fetch, urls } = fakeFetch((url) =>
+			url.startsWith("https://fonts.googleapis.com/")
+				? css("https://f/inter.ttf")
+				: { ok: true, body: [1] },
+		);
+		const report = await resolveTemplateFonts(
+			template([text("Inter", 700), text("Inter", 800), text("Inter", 900)], {
+				fonts: [
+					{
+						kind: "google",
+						family: "Inter",
+						url: "https://fonts.googleapis.com/css2?family=Inter:wght@700&display=swap",
+					},
+				],
+			}),
+			{ fetch },
+		);
+		expect(urls[0]).toBe(
+			"https://fonts.googleapis.com/css2?family=Inter:wght@700;800;900&display=swap",
+		);
+		expect(report.missing).toEqual([]);
+	});
+
+	test("follows 700 -> 800 -> 900 edits on an existing descriptor", async () => {
+		const fonts = [
+			{
+				kind: "google" as const,
+				family: "Inter",
+				url: "https://fonts.googleapis.com/css2?family=Inter:wght@700&display=swap",
+			},
+		];
+		const cases: [number, string][] = [
+			[
+				700,
+				"https://fonts.googleapis.com/css2?family=Inter:wght@700&display=swap",
+			],
+			[
+				800,
+				"https://fonts.googleapis.com/css2?family=Inter:wght@700;800&display=swap",
+			],
+			[
+				900,
+				"https://fonts.googleapis.com/css2?family=Inter:wght@700;900&display=swap",
+			],
+		];
+		for (const [weight, expected] of cases) {
+			const { fetch, urls } = fakeFetch((url) =>
+				url.startsWith("https://fonts.googleapis.com/")
+					? css("https://f/inter.ttf")
+					: { ok: true, body: [1] },
+			);
+			const report = await resolveTemplateFonts(
+				template([text("Inter", weight)], { fonts }),
+				{ fetch },
+			);
+			expect(urls[0]).toBe(expected);
+			expect(report.missing).toEqual([]);
+		}
+	});
+
+	test("widens upright weights in an ital,wght stylesheet", async () => {
+		const { fetch, urls } = fakeFetch((url) =>
+			url.startsWith("https://fonts.googleapis.com/")
+				? css("https://f/inter.ttf")
+				: { ok: true, body: [1] },
+		);
+		await resolveTemplateFonts(
+			template([text("Inter", 800)], {
+				fonts: [
+					{
+						kind: "google",
+						family: "Inter",
+						url: "https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;1,400&display=swap",
+					},
+				],
+			}),
+			{ fetch },
+		);
+		expect(urls[0]).toBe(
+			"https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,800;1,400&display=swap",
+		);
+	});
+
+	test("adds requested italic rows only when the stylesheet has italics", async () => {
+		const { fetch, urls } = fakeFetch((url) =>
+			url.startsWith("https://fonts.googleapis.com/")
+				? css("https://f/inter.ttf")
+				: { ok: true, body: [1] },
+		);
+		await resolveTemplateFonts(
+			template(
+				[
+					{
+						type: "text",
+						properties: {
+							font: { family: "Inter", weight: 800, style: "italic" },
+							text: "hi",
+						},
+					},
+				],
+				{
+					fonts: [
+						{
+							kind: "google",
+							family: "Inter",
+							url: "https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;1,400&display=swap",
+						},
+					],
+				},
+			),
+			{ fetch },
+		);
+		expect(urls[0]).toBe(
+			"https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,800;1,400;1,800&display=swap",
+		);
+	});
+
+	test("does not add an ital axis to a wght-only stylesheet", async () => {
+		const { fetch, urls } = fakeFetch((url) =>
+			url.startsWith("https://fonts.googleapis.com/")
+				? css("https://f/inter.ttf")
+				: { ok: true, body: [1] },
+		);
+		await resolveTemplateFonts(
+			template(
+				[
+					{
+						type: "text",
+						properties: {
+							font: { family: "Inter", weight: 800, style: "italic" },
+							text: "hi",
+						},
+					},
+				],
+				{
+					fonts: [
+						{
+							kind: "google",
+							family: "Inter",
+							url: "https://fonts.googleapis.com/css2?family=Inter:wght@400&display=swap",
+						},
+					],
+				},
+			),
+			{ fetch },
+		);
+		expect(urls[0]).toBe(
+			"https://fonts.googleapis.com/css2?family=Inter:wght@400;800&display=swap",
+		);
+	});
+
+	test("keeps the authored stylesheet when the widened one is rejected", async () => {
+		const original =
+			"https://fonts.googleapis.com/css2?family=Lobster&display=swap";
+		const { fetch, urls } = fakeFetch((url) => {
+			if (url.includes("wght@800")) return { ok: false };
+			if (url === original) return css("https://f/lobster.ttf");
+			return { ok: true, body: [9] };
+		});
+		const report = await resolveTemplateFonts(
+			template([text("Lobster", 800)], {
+				fonts: [{ kind: "google", family: "Lobster", url: original }],
+			}),
+			{ fetch },
+		);
+		expect(urls[0]).toBe(
+			"https://fonts.googleapis.com/css2?family=Lobster:wght@800&display=swap",
+		);
+		expect(urls[1]).toBe(original);
+		expect(report.missing).toEqual([]);
+		expect(Array.from(report.fonts.get("Lobster")?.[0] ?? [])).toEqual([9]);
+	});
+
+	test("reports a family missing when the authored stylesheet fails too", async () => {
+		const { fetch } = fakeFetch(() => ({ ok: false }));
+		const report = await resolveTemplateFonts(
+			template([text("Lobster", 800)], {
+				fonts: [
+					{
+						kind: "google",
+						family: "Lobster",
+						url: "https://fonts.googleapis.com/css2?family=Lobster&display=swap",
+					},
+				],
+			}),
+			{ fetch },
+		);
+		expect(report.missing).toEqual(["Lobster"]);
+	});
+
+	test("leaves custom axes and variable ranges untouched", async () => {
+		const cases = [
+			"https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14,400&display=swap",
+			"https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap",
+		];
+		for (const url of cases) {
+			const { fetch, urls } = fakeFetch((request) =>
+				request === url ? css("https://f/inter.ttf") : { ok: true, body: [1] },
+			);
+			const report = await resolveTemplateFonts(
+				template([text("Inter", 800)], {
+					fonts: [{ kind: "google", family: "Inter", url }],
+				}),
+				{ fetch },
+			);
+			expect(urls[0]).toBe(url);
+			expect(report.missing).toEqual([]);
+		}
+	});
+
+	test("does not mutate the template's authored descriptor", async () => {
+		const templateWithNarrowDescriptor = template([text("Inter", 800)], {
+			fonts: [
+				{
+					kind: "google",
+					family: "Inter",
+					url: "https://fonts.googleapis.com/css2?family=Inter:wght@700&display=swap",
+				},
+			],
+		});
+		const before = JSON.stringify(templateWithNarrowDescriptor.fonts);
+		const { fetch } = fakeFetch((url) =>
+			url.startsWith("https://fonts.googleapis.com/")
+				? css("https://f/inter.ttf")
+				: { ok: true, body: [1] },
+		);
+		await resolveTemplateFonts(templateWithNarrowDescriptor, { fetch });
+		expect(JSON.stringify(templateWithNarrowDescriptor.fonts)).toBe(before);
+	});
+
+	test("leaves a stylesheet that is not Google css2 unchanged", async () => {
+		const { fetch, urls } = fakeFetch(() => ({ ok: true, body: [1] }));
+		await resolveTemplateFonts(
+			template([text("Inter", 800)], {
+				fonts: [
+					{
+						kind: "google",
+						family: "Inter",
+						url: "https://fonts.example/inter.css?wght@700",
+					},
+				],
+			}),
+			{ fetch },
+		);
+		expect(urls).toEqual(["https://fonts.example/inter.css?wght@700"]);
+	});
+
 	test("guesses an undeclared family on Google Fonts at the weights used", async () => {
 		const { fetch, urls } = fakeFetch((url) =>
 			url.startsWith("https://fonts.googleapis.com/")

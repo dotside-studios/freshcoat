@@ -56,6 +56,20 @@ family delivered this way registers at its default instance, so a 700 span
 silently gets 400 + synthetic bold unless the `wght` axis is set. See
 `packages/engine/tests/font-weight.test.ts`.
 
+## Inter-Variable-latin.woff2
+
+- **Family:** Inter (variable, `wght` 100–900, default instance 400)
+- **Source:** [Google Fonts / Inter](https://github.com/google/fonts/tree/main/ofl/inter),
+  the Latin subset shipped by `@fontsource-variable/inter` as
+  `inter-latin-wght-normal.woff2`
+- **Copyright:** © 2016 The Inter Project Authors
+- **License:** SIL Open Font License 1.1, see [`Inter-OFL.txt`](./Inter-OFL.txt)
+
+A subset, which OFL-1.1 treats as a modified version; with no Reserved Font
+Name, it may keep the Inter name. Vendored so tests can exercise the full
+100–900 weight range, including the 800 and 900 faces a single-weight Google
+stylesheet does not serve. See `packages/coatfile/tests/font-weight-render.test.ts`.
+
 ## VendSans-Regular-CFF.otf and VendSans-Variable-CFF2.otf
 
 - **Family:** Vend Sans CFF and Vend Sans CFF2, built from

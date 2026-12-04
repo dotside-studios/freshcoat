@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 /** Fonts vendored in `fonts/`. See its README for sources and licenses. */
 export type TestFont =
 	| "Geist-Regular.ttf"
+	| "Inter-Variable-latin.woff2"
 	| "NotoSansHebrew-Regular.ttf"
 	| "VendSans-Regular-CFF.otf"
 	| "VendSans-Variable-CFF2.otf"

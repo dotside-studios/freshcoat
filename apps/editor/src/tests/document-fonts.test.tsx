@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { fontKey } from "~/render/use-document-fonts";
 import { doc } from "./doc-fixture";
 
-function weightedTemplate(weight: 400 | 700): Template {
+function weightedTemplate(weight: 400 | 700 | 800 | 900): Template {
 	const template = doc();
 	const frame = template.template_data[0];
 	const text = frame?.elements.find((element) => element.type === "text");
@@ -34,6 +34,7 @@ vi.mock("@freshcoat-js/coatfile", async (load) => {
 	return {
 		...m,
 		collectFontRequests: vi.fn(m.collectFontRequests),
+		templateFontRequests: vi.fn(m.templateFontRequests),
 		resolveTemplateFonts: vi.fn(async () => ({
 			fonts: new Map(),
 			declared: [],
@@ -87,7 +88,7 @@ describe("useDocumentFonts", () => {
 		resolve.mockClear();
 	});
 
-	test("font identity follows fallback weights but keeps declared sources stable", () => {
+	test("font identity follows fallback weights but keeps a fixed declared source stable", () => {
 		const regular = weightedTemplate(400);
 		const bold = weightedTemplate(700);
 		expect(fontKey(regular).key).not.toBe(fontKey(bold).key);
@@ -101,6 +102,22 @@ describe("useDocumentFonts", () => {
 		expect(fontKey({ ...regular, fonts }).key).toBe(
 			fontKey({ ...bold, fonts }).key,
 		);
+	});
+
+	test("font identity follows a declared Google stylesheet's weights", () => {
+		const fonts: Template["fonts"] = [
+			{
+				kind: "google",
+				family: "Inter",
+				url: "https://fonts.googleapis.com/css2?family=Inter:wght@700&display=swap",
+			},
+		];
+		const regular = { ...weightedTemplate(400), fonts };
+		const bold = { ...weightedTemplate(700), fonts };
+		const black = { ...weightedTemplate(900), fonts };
+		expect(fontKey(regular).key).not.toBe(fontKey(bold).key);
+		expect(fontKey(bold).key).not.toBe(fontKey(black).key);
+		expect(fontKey(black).key).toContain("wght@700;900");
 	});
 
 	test("an edit that leaves the fonts alone does not refetch", async () => {
@@ -120,8 +137,8 @@ describe("useDocumentFonts", () => {
 	});
 
 	test("the font walk is skipped for an unchanged template", async () => {
-		const { collectFontRequests } = await import("@freshcoat-js/coatfile");
-		const walk = vi.mocked(collectFontRequests);
+		const { templateFontRequests } = await import("@freshcoat-js/coatfile");
+		const walk = vi.mocked(templateFontRequests);
 		const t = doc();
 		const first = fontKey(t);
 		walk.mockClear();

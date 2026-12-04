@@ -1,8 +1,8 @@
 import {
-	collectFontRequests,
 	fontUsage,
 	resolveTemplateFonts,
 	type Template,
+	templateFontRequests,
 } from "@freshcoat-js/coatfile";
 import { fontRequestKey } from "@freshcoat-js/engine";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -98,7 +98,7 @@ export function fontKey(template: Template | null): FontKey {
 }
 
 function computeFontKey(template: Template): FontKey {
-	const requests = collectFontRequests(template);
+	const requests = templateFontRequests(template);
 	const usage = requests.some((request) => !("descriptor" in request))
 		? fontUsage(template)
 		: undefined;

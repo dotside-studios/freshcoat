@@ -1,16 +1,18 @@
-import type { FontRequest } from "@freshcoat-js/engine";
+import type { FontDescriptor, FontRequest } from "@freshcoat-js/engine";
 import {
 	type ByteLoader,
 	type FontFetch,
 	fontBytes,
 	fontRequestKey,
 	googleCss2Url,
+	googleFamilyParam,
 } from "@freshcoat-js/engine";
 import { resolveFontRequest } from "@freshcoat-js/engine/internal";
 import { assetDataUri, parseAssetUri } from "./assets";
 import {
 	barcodeFontFamily,
 	defaultFontFamily,
+	type FontUsage,
 	fontUsage,
 	withVariants,
 } from "./font-usage";
@@ -45,6 +47,126 @@ export function collectFontRequests(template: Template): FontRequest[] {
 		const descriptor = declaredByFamily.get(family);
 		return descriptor ? { family, descriptor } : { family };
 	});
+}
+
+// The requests a template needs at the weights it uses. A declared Google
+// stylesheet is widened to those weights: the URL written when a family was
+// added can be narrower than a later weight edit, and a single-weight Google
+// URL serves a static face rather than the family's variable one.
+export function templateFontRequests(template: Template): FontRequest[] {
+	return requestsForUsage(template, fontUsage(template));
+}
+
+function requestsForUsage(
+	template: Template,
+	usage: Map<string, FontUsage>,
+): FontRequest[] {
+	return collectFontRequests(template).map((request) => {
+		if (!("descriptor" in request)) return request;
+		const used = usage.get(request.family);
+		if (!used) return request;
+		const descriptor = withRequestedWeights(request.descriptor, used);
+		return descriptor === request.descriptor
+			? request
+			: { family: request.family, descriptor };
+	});
+}
+
+function withRequestedWeights(
+	descriptor: FontDescriptor,
+	usage: FontUsage,
+): FontDescriptor {
+	if (descriptor.kind !== "google") return descriptor;
+	const url = googleStylesheetWithWeights(
+		descriptor.url,
+		descriptor.family,
+		usage,
+	);
+	return url === descriptor.url ? descriptor : { ...descriptor, url };
+}
+
+const GOOGLE_CSS_HOST = "fonts.googleapis.com";
+const GOOGLE_CSS_PATH = "/css2";
+
+// Add the weights a template uses to a Google css2 stylesheet URL, keeping its
+// other query parameters. Anything that is not a css2 URL for this family, or
+// uses axes other than `wght` / `ital,wght`, is left exactly as written.
+function googleStylesheetWithWeights(
+	url: string,
+	family: string,
+	usage: FontUsage,
+): string {
+	if (usage.weights.length === 0) return url;
+	let parsed: URL;
+	try {
+		parsed = new URL(url);
+	} catch {
+		return url;
+	}
+	if (
+		parsed.hostname !== GOOGLE_CSS_HOST ||
+		parsed.pathname !== GOOGLE_CSS_PATH
+	)
+		return url;
+	const families = parsed.searchParams.getAll("family");
+	if (families.length !== 1) return url;
+	const raw = families[0] as string;
+	const colon = raw.indexOf(":");
+	const name = colon === -1 ? raw : raw.slice(0, colon);
+	if (normalizeFamily(name) !== normalizeFamily(family)) return url;
+	const axes = colon === -1 ? "" : raw.slice(colon + 1);
+	const widened = widenWeightAxes(axes, usage);
+	if (widened === axes) return url;
+	const next = `${googleFamilyParam(normalizeFamily(name))}:${widened}`;
+	return url.replace(
+		/([?&]family=)[^&]*/,
+		(_match, prefix: string) => `${prefix}${next}`,
+	);
+}
+
+function normalizeFamily(name: string): string {
+	return name.trim().replace(/\s+/g, " ");
+}
+
+function widenWeightAxes(axes: string, usage: FontUsage): string {
+	if (axes === "") return `wght@${sortedUnique(usage.weights).join(";")}`;
+	const at = axes.indexOf("@");
+	if (at === -1) return axes;
+	const tags = axes.slice(0, at).split(",");
+	const values = axes.slice(at + 1).split(";");
+	if (tags.length === 1 && tags[0] === "wght") {
+		const existing = values.map(Number);
+		if (existing.some((weight) => !Number.isFinite(weight))) return axes;
+		const next = sortedUnique([...existing, ...usage.weights]);
+		return next.length === existing.length ? axes : `wght@${next.join(";")}`;
+	}
+	if (tags.length === 2 && tags[0] === "ital" && tags[1] === "wght") {
+		const upright = new Set<number>();
+		const italic = new Set<number>();
+		for (const value of values) {
+			const [ital, weight] = value.split(",");
+			const parsed = Number(weight);
+			if ((ital !== "0" && ital !== "1") || !Number.isFinite(parsed))
+				return axes;
+			(ital === "0" ? upright : italic).add(parsed);
+		}
+		const before = upright.size + italic.size;
+		for (const weight of usage.weights) upright.add(weight);
+		// Only add italic rows when the stylesheet already carries them. A
+		// `wght`-only URL is left alone: adding `ital` changes its axes.
+		if (usage.italic) for (const weight of usage.weights) italic.add(weight);
+		if (upright.size + italic.size === before) return axes;
+		const tuples = [
+			...[...upright].sort((a, b) => a - b).map((w) => `0,${w}`),
+			...[...italic].sort((a, b) => a - b).map((w) => `1,${w}`),
+		];
+		return `ital,wght@${tuples.join(";")}`;
+	}
+	return axes;
+}
+
+function sortedUnique(values: Iterable<number>): number[] {
+	return [...new Set(values)].sort((a, b) => a - b);
 }
 
 export type FontCache = {
@@ -122,15 +244,34 @@ export async function resolveTemplateFonts(
 	const usage = fontUsage(template);
 
 	const results = await Promise.all(
-		collectFontRequests(template).map(async (request) => {
+		requestsForUsage(template, usage).map(async (request) => {
 			if ("descriptor" in request) {
 				// A packaged template carries local font files as `asset:` srcs.
 				// Point them at the bytes it carries, as compile does for images,
 				// so the file is read from the template rather than the loader.
 				const resolved = withCarriedFontAssets(template, request);
-				const bytes = await cached(cache, `d:${fontRequestKey(resolved)}`, () =>
+				let bytes = await cached(cache, `d:${fontRequestKey(resolved)}`, () =>
 					fontBytes(resolveFontRequest(resolved), load, fetch),
 				);
+				if (bytes.length === 0 && request.descriptor.kind === "google") {
+					// Google rejects a stylesheet that asks only for an unsupported
+					// weight (a 400-only family at wght@800) but clamps when a
+					// supported weight is also present. The authored descriptor's
+					// face still works, so keep it.
+					const authored = template.fonts?.find(
+						(font) => font.family === request.family,
+					);
+					if (authored?.kind === "google") {
+						const original = withCarriedFontAssets(template, {
+							family: request.family,
+							descriptor: authored,
+						});
+						if (fontRequestKey(original) !== fontRequestKey(resolved))
+							bytes = await cached(cache, `d:${fontRequestKey(original)}`, () =>
+								fontBytes(resolveFontRequest(original), load, fetch),
+							);
+					}
+				}
 				return { family: request.family, bytes, guessed: false };
 			}
 			if (!fallback)

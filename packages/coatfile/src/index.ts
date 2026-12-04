@@ -93,6 +93,7 @@ export {
 	type ResolvedTemplateFonts,
 	type ResolveTemplateFontsOptions,
 	resolveTemplateFonts,
+	templateFontRequests,
 } from "./fonts";
 export {
 	FORMAT_MAJOR,

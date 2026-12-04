@@ -1631,6 +1631,14 @@ first and handing the map over is how a render gets the Google guess.
 `collectFontBytes(template, options)` is the declared-only form: the `fonts`
 map of `resolveTemplateFonts` with `fallback: null`.
 
+`templateFontRequests(template)` finds the same families as
+`collectFontRequests` and adds the template's current weights to declared
+Google css2 stylesheet URLs. This lets a saved descriptor load weights added
+by later edits. Italic rows are added only when the URL already has an `ital`
+axis. If the expanded request fails, `resolveTemplateFonts` retries the
+authored URL before reporting the family as missing. Use this list when
+building a font cache key or resolving fonts in a host application.
+
 A `google` / `fontsource` descriptor points at a **stylesheet**, not a font
 file, and what that stylesheet contains depends on who asks. Servers send an old
 user-agent and get one unsubsetted TTF back. Browsers can't — `user-agent` is a
