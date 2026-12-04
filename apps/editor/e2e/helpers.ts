@@ -156,8 +156,9 @@ export function probePath(name: string): string {
 }
 
 // The Desktop Chrome project reports Windows through userAgentData, so the app
-// takes Ctrl as its modifier whatever the host is, macOS included.
-export const mod = "Control";
+// takes Ctrl as its modifier whatever the host is. Firefox and WebKit report
+// the native platform; a macOS cross-browser run overrides this with Meta.
+export const mod = process.env.FRESHCOAT_E2E_MOD ?? "Control";
 
 const STUB_FONT = readFileSync(
 	join(
