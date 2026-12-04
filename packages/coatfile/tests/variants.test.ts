@@ -771,6 +771,152 @@ describe("checkVariants", () => {
 	});
 });
 
+describe("checkVariants spot shadows", () => {
+	function spotted(
+		spot: Record<string, unknown>,
+		elements: NonNullable<
+			NonNullable<Template["variants"]>[number]["overrides"][number]["elements"]
+		>,
+		layers?: Element[],
+	): Template {
+		const base = rect("ink", "#FF3B1D");
+		const ink = {
+			...base,
+			properties: {
+				...base.properties,
+				stroke: { color: "#FF3B1D", width: 2 },
+				spot,
+			},
+		} as RectElement;
+		const t = structuredClone(template);
+		t.template_data[0]!.elements = layers ?? [ink];
+		t.variants = [
+			{ id: "v", label: "V", overrides: [{ name: "front", elements }] },
+		];
+		return t;
+	}
+
+	const shadowed = (t: Template) =>
+		checkVariants(t).filter((i) => i.code === "variant_shadowed_spot_override");
+
+	test("a fill override is shadowed by the inherited spot fill alt", () => {
+		const t = spotted({ fill: { spot: "Riso Vermilion", alt: "#FF3B1D" } }, [
+			{ id: "ink", properties: { fill: "#00E5FF" } },
+		]);
+		expect(shadowed(t)).toEqual([
+			{
+				code: "variant_shadowed_spot_override",
+				variantId: "v",
+				side: "front",
+				elementId: "ink",
+				shadowed: ["fill"],
+				path: ["variants", 0, "overrides", 0, "elements", 0],
+				message: expect.stringContaining("spot.fill.alt"),
+			},
+		]);
+		expect(shadowed(t)[0]!.message).toContain("spot: {}");
+	});
+
+	test("a stroke override is shadowed by the inherited spot stroke alt", () => {
+		const t = spotted({ stroke: { spot: "Foil", alt: "#D4AF37" } }, [
+			{
+				id: "ink",
+				properties: { stroke: { color: "#00E5FF", width: 2 } },
+			},
+		]);
+		expect(shadowed(t)).toMatchObject([
+			{ elementId: "ink", shadowed: ["stroke"] },
+		]);
+	});
+
+	test("one delta reports both shadowed paints", () => {
+		const t = spotted(
+			{
+				fill: { spot: "Riso Vermilion", alt: "#FF3B1D" },
+				stroke: { spot: "Foil", alt: "#D4AF37" },
+			},
+			[
+				{
+					id: "ink",
+					properties: {
+						fill: "#00E5FF",
+						stroke: { color: "#00E5FF", width: 2 },
+					},
+				},
+			],
+		);
+		expect(shadowed(t)).toMatchObject([{ shadowed: ["fill", "stroke"] }]);
+	});
+
+	test("clearing or replacing spot in the variant avoids the warning", () => {
+		for (const spot of [
+			{},
+			{ fill: { spot: "Another" } },
+			{ fill: { spot: "Another", alt: "#00E5FF" } },
+		]) {
+			const t = spotted({ fill: { spot: "Riso Vermilion", alt: "#FF3B1D" } }, [
+				{ id: "ink", properties: { fill: "#00E5FF", spot } },
+			]);
+			expect(shadowed(t)).toEqual([]);
+		}
+	});
+
+	test("no alt, or no matching inherited paint, avoids the warning", () => {
+		const noAlt = spotted({ fill: { spot: "Riso Vermilion" } }, [
+			{ id: "ink", properties: { fill: "#00E5FF" } },
+		]);
+		expect(shadowed(noAlt)).toEqual([]);
+		const otherPaint = spotted({ stroke: { spot: "Foil", alt: "#D4AF37" } }, [
+			{ id: "ink", properties: { fill: "#00E5FF" } },
+		]);
+		expect(shadowed(otherPaint)).toEqual([]);
+	});
+
+	test("an orphan id only reports the orphan, even with a spot alt", () => {
+		const t = spotted({ fill: { spot: "Riso Vermilion", alt: "#FF3B1D" } }, [
+			{ id: "gone", properties: { fill: "#00E5FF" } },
+		]);
+		expect(checkVariants(t).map((i) => i.code)).toEqual([
+			"variant_orphan_override",
+		]);
+	});
+
+	test("nested layers use their own inherited spot", () => {
+		const base = rect("ink", "#FF3B1D");
+		const ink = {
+			...base,
+			properties: {
+				...base.properties,
+				spot: { fill: { spot: "Riso Vermilion", alt: "#FF3B1D" } },
+			},
+		} as RectElement;
+		const wrap: FrameElement = {
+			id: "wrap",
+			type: "frame",
+			properties: { children: [ink] },
+		};
+		const t = spotted(
+			{ fill: { spot: "Riso Vermilion", alt: "#FF3B1D" } },
+			[{ id: "ink", properties: { fill: "#00E5FF" } }],
+			[wrap],
+		);
+		expect(shadowed(t)).toMatchObject([
+			{ elementId: "ink", shadowed: ["fill"] },
+		]);
+	});
+
+	test("a spot change elsewhere in the variant wins over the warning", () => {
+		const t = spotted({ fill: { spot: "Riso Vermilion", alt: "#FF3B1D" } }, [
+			{ id: "ink", properties: { fill: "#00E5FF" } },
+		]);
+		t.variants![0]!.overrides.push({
+			name: "front",
+			elements: [{ id: "ink", properties: { spot: {} } }],
+		});
+		expect(shadowed(t)).toEqual([]);
+	});
+});
+
 describe("sized variants", () => {
 	const pinned: Template = {
 		...template,

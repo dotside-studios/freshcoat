@@ -6,6 +6,7 @@ import type {
 	Background,
 	BooleanOperandElement,
 	Element,
+	LayerSpot,
 	Template,
 	TemplateFrame,
 	Variant,
@@ -429,11 +430,16 @@ export function backgroundSwatch(
 
 /** What `checkVariants` reports. */
 export type VariantIssue = {
-	code: "variant_orphan_override" | "variant_empty_override";
+	code:
+		| "variant_orphan_override"
+		| "variant_empty_override"
+		| "variant_shadowed_spot_override";
 	variantId: string;
 	/** The override's frame name. */
 	side: string;
 	elementId?: string;
+	/** The paint keys an inherited `spot.*.alt` replaces. */
+	shadowed?: ("fill" | "stroke")[];
 	/** From the template root, e.g. `["variants", 0, "overrides", 1, "elements", 2]`. */
 	path: (string | number)[];
 	message: string;
@@ -441,18 +447,33 @@ export type VariantIssue = {
 
 /**
  * Lints variant deltas without failing validation: a delta whose id names no
- * element on its side (`variant_orphan_override`, skipped when rendering), and
- * one that changes nothing (`variant_empty_override`). An override naming a
- * frame the template does not have is `validate`'s to report, not this.
+ * element on its side (`variant_orphan_override`, skipped when rendering), one
+ * that changes nothing (`variant_empty_override`), and one whose fill or stroke
+ * an inherited `spot.*.alt` paints over (`variant_shadowed_spot_override`). An
+ * override naming a frame the template does not have is `validate`'s to
+ * report, not this.
  */
 export function checkVariants(t: Template): VariantIssue[] {
 	const issues: VariantIssue[] = [];
 	// Editors run this on templates that failed validation too, so a missing
 	// `overrides` or `properties` is read as empty rather than trusted.
 	(t.variants ?? []).forEach((v, vi) => {
+		// A delta anywhere in this variant that sets `spot` replaces the inherited
+		// ink (even with `{}`), so no fill/stroke delta in the same variant is
+		// shadowed by the BASE spot. This is deliberately variant-wide and
+		// conservative: merge order can make a later spot win, and a warning is
+		// better missed than wrongly reported.
+		const spotSet = new Set<string>();
+		for (const ov of v.overrides ?? [])
+			for (const d of ov.elements ?? [])
+				if (d.properties && Object.hasOwn(d.properties, "spot"))
+					spotSet.add(`${ov.name}\0${d.id}`);
 		(v.overrides ?? []).forEach((ov, oi) => {
 			const frame = t.template_data.find((f) => f.name === ov.name);
-			const ids = frame ? elementIds(frame.elements) : undefined;
+			const base = frame
+				? new Map(allElements(frame.elements).map((el) => [el.id, el]))
+				: undefined;
+			const ids = base ? new Set(base.keys()) : undefined;
 			(ov.elements ?? []).forEach((d, di) => {
 				const path = ["variants", vi, "overrides", oi, "elements", di];
 				if (ids && !ids.has(d.id)) {
@@ -464,6 +485,21 @@ export function checkVariants(t: Template): VariantIssue[] {
 						path,
 						message: `variant "${v.id}" changes "${d.id}", which is not on side "${ov.name}"`,
 					});
+				} else if (base && !spotSet.has(`${ov.name}\0${d.id}`)) {
+					const el = base.get(d.id);
+					const shadowed = el ? shadowedPaint(el, d) : [];
+					if (shadowed.length > 0) {
+						const inks = shadowed.map((key) => `spot.${key}.alt`).join(" and ");
+						issues.push({
+							code: "variant_shadowed_spot_override",
+							variantId: v.id,
+							side: ov.name,
+							elementId: d.id,
+							shadowed,
+							path,
+							message: `variant "${v.id}" changes "${d.id}" ${shadowed.join(" and ")}, but the inherited ${inks} still paints; set spot: {} in the variant to use the new color`,
+						});
+					}
 				}
 				if (isEmptyDelta(d)) {
 					issues.push({
@@ -481,6 +517,30 @@ export function checkVariants(t: Template): VariantIssue[] {
 	return issues;
 }
 
+/** The paint keys a delta sets that the base layer's inherited spot alt overrides. */
+function shadowedPaint(
+	base: Element,
+	delta: VariantElementDelta,
+): ("fill" | "stroke")[] {
+	const properties = delta.properties ?? {};
+	const spot = (base.properties as { spot?: LayerSpot }).spot;
+	if (!spot) return [];
+	const out: ("fill" | "stroke")[] = [];
+	if (
+		Object.hasOwn(properties, "fill") &&
+		properties.fill !== undefined &&
+		spot.fill?.alt !== undefined
+	)
+		out.push("fill");
+	if (
+		Object.hasOwn(properties, "stroke") &&
+		properties.stroke !== undefined &&
+		spot.stroke?.alt !== undefined
+	)
+		out.push("stroke");
+	return out;
+}
+
 /** Whether a delta carries nothing beyond its id: no `properties` key, no
  *  shell field and no `hidden`. */
 export function isEmptyDelta(d: VariantElementDelta): boolean {
@@ -489,10 +549,6 @@ export function isEmptyDelta(d: VariantElementDelta): boolean {
 		VARIANT_SHELL_KEYS.every((k) => d[k] === undefined) &&
 		d.hidden === undefined
 	);
-}
-
-function elementIds(elements: Element[]): Set<string> {
-	return new Set(allElements(elements).map((el) => el.id));
 }
 
 /** Whether a variant's size differs in aspect from the template's. */
