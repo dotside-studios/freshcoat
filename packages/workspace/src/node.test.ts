@@ -232,6 +232,51 @@ describe("exportWorkspace with fileOutput", () => {
 		expect(existsSync(output.temporary)).toBe(false);
 	});
 
+	it("settles an empty selection without replacing the existing file", async () => {
+		const out = join(dir, "empty.zip");
+		await writeFile(out, "old");
+		const output = fileOutput(out);
+		const empty: ExportPreset = {
+			...small,
+			records: "selected",
+			selected: [],
+		};
+		const result = await exportWorkspace(workspace, empty, {
+			renderer,
+			fonts,
+			output,
+		});
+		expect(result).toMatchObject({ items: [], cancelled: false });
+		expect(await readFile(out, "utf8")).toBe("old");
+		expect(existsSync(output.temporary)).toBe(false);
+	});
+
+	it("settles an empty selection aborted before it starts", async () => {
+		const out = join(dir, "empty-cancelled.zip");
+		await writeFile(out, "old");
+		const output = fileOutput(out);
+		const controller = new AbortController();
+		controller.abort();
+		const result = await exportWorkspace(
+			workspace,
+			{ ...small, records: "selected", selected: [] },
+			{ renderer, fonts, output, signal: controller.signal },
+		);
+		expect(result).toMatchObject({ items: [], cancelled: true });
+		expect(await readFile(out, "utf8")).toBe("old");
+		expect(existsSync(output.temporary)).toBe(false);
+	});
+
+	it("settles an empty selection without a file in memory", async () => {
+		const result = await exportWorkspace(
+			workspace,
+			{ ...small, records: "selected", selected: [] },
+			{ renderer, fonts },
+		);
+		expect(result).toMatchObject({ items: [], cancelled: false });
+		expect(result.file).toBeUndefined();
+	});
+
 	it("keeps an existing PDF when cancelled", async () => {
 		const out = join(dir, "kept.pdf");
 		await writeFile(out, "old");

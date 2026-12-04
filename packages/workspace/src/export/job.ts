@@ -457,12 +457,17 @@ export function runPreparedExportJob(
 	};
 
 	if (!entry || total === 0)
-		return Promise.resolve({
-			items: [],
-			cancelled: false,
-			ms: now() - started,
-			stats,
-		});
+		return (async () => {
+			// Nothing was written, so leave no sink waiting for a finish or a
+			// close that would never come.
+			await options.sink?.abort();
+			return {
+				items: [],
+				cancelled: signal?.aborted ?? false,
+				ms: now() - started,
+				stats,
+			};
+		})();
 
 	const template = entry.template;
 	const assets = assetsByRef(boundDatasetOf(workspace, preset)?.assets);
