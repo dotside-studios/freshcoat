@@ -94,6 +94,43 @@ describe("resolveTemplateFonts", () => {
 		expect(urls).toEqual(["https://css/roboto", "https://f/roboto.ttf"]);
 	});
 
+	test("loads a local font file the template carries as an asset", async () => {
+		const report = await resolveTemplateFonts(
+			template([text("Geist")], {
+				fonts: [
+					{
+						kind: "local",
+						family: "Geist",
+						files: [{ weight: 400, src: "asset:abc" }],
+					},
+				],
+				assets: [{ sha256: "abc", base64: "AQID", contentType: "font/ttf" }],
+			}),
+			{ fallback: null },
+		);
+		expect(report.declared).toEqual(["Geist"]);
+		expect(report.missing).toEqual([]);
+		expect(report.fonts.get("Geist")).toEqual([new Uint8Array([1, 2, 3])]);
+	});
+
+	test("reports a carried font asset the template does not have", async () => {
+		const report = await resolveTemplateFonts(
+			template([text("Geist")], {
+				fonts: [
+					{
+						kind: "local",
+						family: "Geist",
+						files: [{ weight: 400, src: "asset:missing" }],
+					},
+				],
+				assets: [{ sha256: "abc", base64: "AQID", contentType: "font/ttf" }],
+			}),
+			{ fallback: null },
+		);
+		expect(report.declared).toEqual(["Geist"]);
+		expect(report.missing).toEqual(["Geist"]);
+	});
+
 	test("guesses an undeclared family on Google Fonts at the weights used", async () => {
 		const { fetch, urls } = fakeFetch((url) =>
 			url.startsWith("https://fonts.googleapis.com/")

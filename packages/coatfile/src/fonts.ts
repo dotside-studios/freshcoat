@@ -7,6 +7,7 @@ import {
 	googleCss2Url,
 } from "@freshcoat-js/engine";
 import { resolveFontRequest } from "@freshcoat-js/engine/internal";
+import { assetDataUri, parseAssetUri } from "./assets";
 import {
 	barcodeFontFamily,
 	defaultFontFamily,
@@ -123,8 +124,12 @@ export async function resolveTemplateFonts(
 	const results = await Promise.all(
 		collectFontRequests(template).map(async (request) => {
 			if ("descriptor" in request) {
-				const bytes = await cached(cache, `d:${fontRequestKey(request)}`, () =>
-					fontBytes(resolveFontRequest(request), load, fetch),
+				// A packaged template carries local font files as `asset:` srcs.
+				// Point them at the bytes it carries, as compile does for images,
+				// so the file is read from the template rather than the loader.
+				const resolved = withCarriedFontAssets(template, request);
+				const bytes = await cached(cache, `d:${fontRequestKey(resolved)}`, () =>
+					fontBytes(resolveFontRequest(resolved), load, fetch),
 				);
 				return { family: request.family, bytes, guessed: false };
 			}
@@ -159,6 +164,32 @@ export async function resolveTemplateFonts(
 		guessed: guessed.sort(),
 		missing: missing.sort(),
 	};
+}
+
+// A local font file can src `asset:<sha256>`, pointing at bytes the template
+// carries in `assets`. Turn those into the data URI fontBytes already reads.
+// An asset the template does not carry is left alone, so the family is still
+// reported missing rather than silently loaded from somewhere else.
+function withCarriedFontAssets(
+	template: Template,
+	request: Extract<FontRequest, { descriptor: unknown }>,
+): FontRequest {
+	const descriptor = request.descriptor;
+	if (descriptor.kind !== "local" || !template.assets?.length) return request;
+	const byHash = new Map(
+		template.assets.map((asset) => [asset.sha256, asset] as const),
+	);
+	let changed = false;
+	const files = descriptor.files.map((file) => {
+		const sha = parseAssetUri(file.src);
+		const asset = sha === null ? undefined : byHash.get(sha);
+		if (!asset) return file;
+		changed = true;
+		return { ...file, src: assetDataUri(asset) };
+	});
+	return changed
+		? { ...request, descriptor: { ...descriptor, files } }
+		: request;
 }
 
 // The declared-only resolution: the bytes of every family the `fonts` block
