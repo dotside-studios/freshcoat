@@ -110,10 +110,10 @@ describe("per-side stroke compile", () => {
 
 	test("a frame's background and a clipping frame's outside stroke carry it", () => {
 		const bg = (root(template(frame(sides))).children[1] as GroupNode)
-			.children[0] as RectNode;
+			.background as RectNode;
 		expect(bg.stroke?.sides).toEqual({ top: 1, right: 2, bottom: 3, left: 0 });
 		const clipped = root(template(frame(sides, true))).children[1] as GroupNode;
-		const ring = clipped.children[1] as RectNode;
+		const ring = clipped.border as RectNode;
 		expect(ring.kind).toBe("rect");
 		expect(ring.stroke?.sides).toEqual({
 			top: 1,

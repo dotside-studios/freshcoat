@@ -249,6 +249,26 @@ describe("planScene (sync)", () => {
 		expect(planned.children[1].adjust).toBeDefined();
 	});
 
+	test("corrects a group's background and border as graphics", () => {
+		const decoration = () =>
+			createRect({
+				pos: { x: 0, y: 0 },
+				size: { width: 10, height: 10 },
+				fills: [{ kind: "solid", color: "#f00" }],
+			});
+		const tree = createGroup([], {
+			background: decoration(),
+			border: decoration(),
+		});
+		const planned = planScene(tree, {
+			photo: null,
+			graphic: YMCKO_PRESET,
+		}) as typeof tree;
+		expect(planned.adjust).toBeUndefined();
+		expect(planned.background?.adjust).toBeDefined();
+		expect(planned.border?.adjust).toBeDefined();
+	});
+
 	test("intent resolver lets a raster logo follow the graphic policy", () => {
 		const logo = imageNode("brand-logo.png");
 		const tree = createGroup([logo]);

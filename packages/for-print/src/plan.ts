@@ -18,6 +18,7 @@ import {
 	type FrameFinish,
 	type ImageNode,
 	type Node,
+	type RectNode,
 } from "@freshcoat-js/engine";
 import { applyAdjustColor } from "@freshcoat-js/engine/internal";
 import { analyzePixels, correctionMatrix } from "./analyze";
@@ -242,6 +243,10 @@ function mapTree(
 		const inCode = code || node.snap !== undefined;
 		return {
 			...node,
+			...(node.background
+				? { background: leaf(node.background, inCode) as RectNode }
+				: {}),
+			...(node.border ? { border: leaf(node.border, inCode) as RectNode } : {}),
 			children: node.children.map((c) => mapTree(c, leaf, inCode)),
 		};
 	}
@@ -452,6 +457,12 @@ export async function analyzeScene(
 			const inCode = code || node.snap !== undefined;
 			return {
 				...node,
+				...(node.background
+					? { background: (await walk(node.background, inCode)) as RectNode }
+					: {}),
+				...(node.border
+					? { border: (await walk(node.border, inCode)) as RectNode }
+					: {}),
 				children: await Promise.all(node.children.map((c) => walk(c, inCode))),
 			};
 		}

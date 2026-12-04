@@ -67,9 +67,11 @@ function resolveNode(node: Node, ctx: LayoutCtx): Node {
 		// A layout-less group is a static container: its children's pos is
 		// relative to it. Fold the group's own pos into them so the flattened
 		// output is absolute (the painter's space; drawGroup never translates).
+		const pos = node.pos ?? { x: 0, y: 0 };
 		return {
 			...node,
-			children: resolveChildren(node.children, node.pos ?? { x: 0, y: 0 }, ctx),
+			...resolvedDecoration(node, pos, node.size ?? { width: 0, height: 0 }),
+			children: resolveChildren(node.children, pos, ctx),
 		};
 	}
 	const pos: Vec2 = node.pos ?? { x: 0, y: 0 };
@@ -77,6 +79,23 @@ function resolveNode(node: Node, ctx: LayoutCtx): Node {
 	return node.layout.type === "grid"
 		? resolveGrid(node, node.layout, pos, size, ctx)
 		: resolveFlex(node, node.layout, pos, size, ctx);
+}
+
+// A group's background and border rects are not in the flow: they sit at the
+// group's own resolved box, whatever layout did to it. A frame's fill and
+// outside border use this so they track a parent's fill/hug sizing without
+// taking part in the frame's content layout.
+function resolvedDecoration(
+	group: GroupNode,
+	pos: Vec2,
+	size: Size,
+): Pick<GroupNode, "background" | "border"> {
+	return {
+		...(group.background
+			? { background: { ...group.background, pos, size } }
+			: {}),
+		...(group.border ? { border: { ...group.border, pos, size } } : {}),
+	};
 }
 
 // A mask node is a static container: its mask + children are relative to it,
@@ -382,6 +401,7 @@ function resolveFlex(
 
 	return {
 		...stripChild(group),
+		...resolvedDecoration(group, pos, outSize),
 		pos,
 		size: { ...outSize },
 		layout: undefined,
@@ -409,6 +429,7 @@ function placeChild(child: Node, abs: Vec2, size: Size, ctx: LayoutCtx): Node {
 		// pos into its (relative) children so the whole subtree stays absolute.
 		return {
 			...stripChild(child),
+			...resolvedDecoration(child, abs, size),
 			pos: abs,
 			size,
 			children: resolveChildren(child.children, abs, ctx),
@@ -588,6 +609,7 @@ function resolveGrid(
 
 	return {
 		...stripChild(group),
+		...resolvedDecoration(group, pos, outSize),
 		pos,
 		size: outSize,
 		layout: undefined,
