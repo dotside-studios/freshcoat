@@ -23,6 +23,32 @@ These land in the next release's notes. Entries marked **(breaking)** need a
 code or command change; entries marked **(output change)** change the bytes or
 pixels Freshcoat writes for the same input.
 
+## 0.5.2
+
+- Studio's export settings load on case-insensitive filesystems, including
+  macOS. The checks component now has a distinct module name from its logic.
+- Empty export selections settle without opening an output stream, replacing
+  an existing file or leaving a temporary file behind. Empty jobs also clean
+  up caller-provided sinks and honor cancellation.
+- Local fonts stored as `asset:` references inside a template load during font
+  preparation, including when the CLI renders a packed `.coat` file offline.
+  Missing assets still produce the existing font warnings.
+- **Output change:** declared Google Fonts requests include weights used by
+  later template edits. Studio reloads fonts when those requests change, so
+  Inter 800 and 900 can load from a template originally requesting only 700.
+  Failed expanded requests fall back to the authored URL. The new
+  `templateFontRequests` helper lets hosts use the same requests for their
+  font cache keys; saved font descriptors are unchanged.
+- **Output change:** frames with fills or strokes follow their parent's flex
+  or grid sizing. Their backgrounds, borders and content use the resolved
+  frame box, including omitted sizes and fill or hug sizing. Clipped outside
+  borders retain their painting order.
+- Variant checks warn when an inherited spot ink's explicit `alt` color hides
+  a fill or stroke color override. Clear or replace `spot` in the variant to
+  use the new color. Spot ink rendering precedence is unchanged.
+- The workspace symlink output test compares canonical paths on macOS while
+  retaining its checks that the link survives and its target receives the ZIP.
+
 ## 0.5.1
 
 - **Figma plugin starts in the latest Figma.** Figma's plugin sandbox no

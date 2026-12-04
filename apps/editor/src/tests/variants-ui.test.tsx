@@ -348,6 +348,48 @@ describe("the layers tree marker", () => {
 });
 
 describe("variant issues", () => {
+	it("shows a spot color warning with the variant label and a working layer link", async () => {
+		const t = doc();
+		const frame = t.template_data[0];
+		if (!frame) throw new Error("fixture");
+		frame.elements.push({
+			id: "ink",
+			type: "rect",
+			pos: { x: 0, y: 0 },
+			size: { width: 20, height: 20 },
+			properties: {
+				fill: "#ff0000",
+				spot: { fill: { spot: "Red", alt: "#ff0000" } },
+			},
+		});
+		t.variants = [
+			{
+				id: "cool-id",
+				label: "Cool",
+				overrides: [
+					{
+						name: frame.name,
+						elements: [{ id: "ink", properties: { fill: "#00ffff" } }],
+					},
+				],
+			},
+		];
+		const c = open(t);
+		const user = mount(c, <Issues />);
+		const entry = screen.getByTestId("variant-issue");
+		expect(entry.getAttribute("data-code")).toBe(
+			"variant_shadowed_spot_override",
+		);
+		expect(entry.textContent).toContain(
+			"Spot ink overrides ink's fill color in Cool",
+		);
+		await user.click(
+			within(entry).getByRole("button", { name: "Show ink in Cool" }),
+		);
+		expect(c.state.variantId).toBe("cool-id");
+		expect(c.state.selection).toEqual([`0/${frame.elements.length - 1}`]);
+	});
+
 	function orphaned(): Template {
 		const t = twoVariants();
 		const dark = t.variants?.[0];

@@ -113,6 +113,8 @@ export const VARIANT_UI = {
 		`${label} changes ${layer}, which isn't on ${side}`,
 	empty: (label: string, layer: string) =>
 		`${label} has a change to ${layer} that changes nothing`,
+	shadowed: (label: string, layer: string, paints: readonly string[]) =>
+		`Spot ink overrides ${layer}'s ${paints.join(" and ")} color in ${label}`,
 } as const;
 
 export const SHOW_WHEN = {

@@ -120,7 +120,6 @@ export async function exportWorkspace(
 	const { output, signal, onProgress } = options;
 	const items = createItemRenderer({ renderer: options.renderer, fonts });
 	try {
-		const sink = found.format === "pdf" ? undefined : output?.sink?.();
 		const started = performance.now();
 		// Font loading may yield; resolve the execution entry when planning starts.
 		const preparedEntry = workspace.templates.find(
@@ -128,6 +127,12 @@ export async function exportWorkspace(
 		);
 		const plan = preparedEntry ? planExport(workspace, found) : [];
 		const template = preparedEntry?.template ?? entry.template;
+		// Nothing to write means no output stream to open: a stream left open
+		// would hold commit forever, and an empty zip must not replace the file.
+		const sink =
+			found.format === "pdf" || plan.length === 0
+				? undefined
+				: output?.sink?.();
 		const job = await runPreparedExportJob(
 			workspace,
 			found,

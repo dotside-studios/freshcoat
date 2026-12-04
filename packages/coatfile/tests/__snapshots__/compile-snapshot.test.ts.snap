@@ -234,7 +234,6 @@ exports[`compile output is stable > barcodes at 0.5x 1`] = `
   "width": 200,
 }
 `;
-
 exports[`compile output is stable > barcodes at 1x 1`] = `
 {
   "frames": [
@@ -469,7 +468,6 @@ exports[`compile output is stable > barcodes at 1x 1`] = `
   "width": 400,
 }
 `;
-
 exports[`compile output is stable > full-feature-card amber at 0.5x 1`] = `
 {
   "frames": [
@@ -680,7 +678,6 @@ exports[`compile output is stable > full-feature-card amber at 0.5x 1`] = `
   "width": 506,
 }
 `;
-
 exports[`compile output is stable > full-feature-card amber at 1x 1`] = `
 {
   "frames": [
@@ -891,7 +888,6 @@ exports[`compile output is stable > full-feature-card amber at 1x 1`] = `
   "width": 1012,
 }
 `;
-
 exports[`compile output is stable > full-feature-card at 0.5x 1`] = `
 {
   "frames": [
@@ -1102,7 +1098,6 @@ exports[`compile output is stable > full-feature-card at 0.5x 1`] = `
   "width": 506,
 }
 `;
-
 exports[`compile output is stable > full-feature-card at 1x 1`] = `
 {
   "frames": [
@@ -1313,7 +1308,6 @@ exports[`compile output is stable > full-feature-card at 1x 1`] = `
   "width": 1012,
 }
 `;
-
 exports[`compile output is stable > kitchen-sink at 0.5x 1`] = `
 {
   "frames": [
@@ -1727,7 +1721,6 @@ exports[`compile output is stable > kitchen-sink at 0.5x 1`] = `
   "width": 200,
 }
 `;
-
 exports[`compile output is stable > kitchen-sink at 1x 1`] = `
 {
   "frames": [
@@ -2141,7 +2134,6 @@ exports[`compile output is stable > kitchen-sink at 1x 1`] = `
   "width": 400,
 }
 `;
-
 exports[`compile output is stable > minimal-card at 0.5x 1`] = `
 {
   "frames": [
@@ -2215,7 +2207,6 @@ exports[`compile output is stable > minimal-card at 0.5x 1`] = `
   "width": 506,
 }
 `;
-
 exports[`compile output is stable > minimal-card at 1x 1`] = `
 {
   "frames": [
@@ -2289,7 +2280,6 @@ exports[`compile output is stable > minimal-card at 1x 1`] = `
   "width": 1012,
 }
 `;
-
 exports[`compile output is stable barcodes at 0.5x 1`] = `
 {
   "frames": [
@@ -2524,7 +2514,6 @@ exports[`compile output is stable barcodes at 0.5x 1`] = `
   "width": 200,
 }
 `;
-
 exports[`compile output is stable barcodes at 1x 1`] = `
 {
   "frames": [
@@ -2759,7 +2748,6 @@ exports[`compile output is stable barcodes at 1x 1`] = `
   "width": 400,
 }
 `;
-
 exports[`compile output is stable full-feature-card amber at 0.5x 1`] = `
 {
   "frames": [
@@ -2970,7 +2958,6 @@ exports[`compile output is stable full-feature-card amber at 0.5x 1`] = `
   "width": 506,
 }
 `;
-
 exports[`compile output is stable full-feature-card amber at 1x 1`] = `
 {
   "frames": [
@@ -3181,7 +3168,6 @@ exports[`compile output is stable full-feature-card amber at 1x 1`] = `
   "width": 1012,
 }
 `;
-
 exports[`compile output is stable full-feature-card at 0.5x 1`] = `
 {
   "frames": [
@@ -3392,7 +3378,6 @@ exports[`compile output is stable full-feature-card at 0.5x 1`] = `
   "width": 506,
 }
 `;
-
 exports[`compile output is stable full-feature-card at 1x 1`] = `
 {
   "frames": [
@@ -3603,7 +3588,6 @@ exports[`compile output is stable full-feature-card at 1x 1`] = `
   "width": 1012,
 }
 `;
-
 exports[`compile output is stable kitchen-sink at 0.5x 1`] = `
 {
   "frames": [
@@ -3726,99 +3710,86 @@ exports[`compile output is stable kitchen-sink at 0.5x 1`] = `
             "verticalAlign": "top",
           },
           {
+            "background": {
+              "cornerRadius": 4,
+              "fills": [
+                {
+                  "color": "#ffffff22",
+                  "kind": "solid",
+                },
+              ],
+              "kind": "rect",
+              "pos": {
+                "x": 0,
+                "y": 0,
+              },
+              "size": {
+                "height": 50,
+                "width": 100,
+              },
+            },
             "children": [
               {
-                "cornerRadius": 4,
                 "fills": [
                   {
-                    "color": "#ffffff22",
+                    "color": "#f00",
                     "kind": "solid",
                   },
                 ],
+                "id": "stack-a",
                 "kind": "rect",
+                "layoutChild": {
+                  "width": "fill",
+                },
                 "pos": {
                   "x": 0,
                   "y": 0,
                 },
                 "size": {
-                  "height": 50,
-                  "width": 100,
+                  "height": 10,
+                  "width": 25,
                 },
               },
               {
-                "children": [
-                  {
-                    "fills": [
-                      {
-                        "color": "#f00",
-                        "kind": "solid",
-                      },
-                    ],
-                    "id": "stack-a",
-                    "kind": "rect",
-                    "layoutChild": {
-                      "width": "fill",
-                    },
-                    "pos": {
-                      "x": 0,
-                      "y": 0,
-                    },
-                    "size": {
-                      "height": 10,
-                      "width": 25,
-                    },
-                  },
-                  {
-                    "align": "left",
-                    "color": "#000",
-                    "font": {
-                      "family": "Inter",
-                      "lineHeight": 1.2,
-                      "size": 6,
-                      "style": "normal",
-                      "weight": 400,
-                    },
-                    "id": "stack-b",
-                    "kind": "text",
-                    "leadingTrim": false,
-                    "pos": {
-                      "x": 0,
-                      "y": 0,
-                    },
-                    "size": {
-                      "height": 10,
-                      "width": 50,
-                    },
-                    "text": "Line",
-                    "verticalAlign": "top",
-                  },
-                ],
-                "kind": "group",
-                "layout": {
-                  "direction": "column",
-                  "gap": 2,
-                  "padding": [
-                    3,
-                    3,
-                    3,
-                    3,
-                  ],
-                  "type": "flex",
+                "align": "left",
+                "color": "#000",
+                "font": {
+                  "family": "Inter",
+                  "lineHeight": 1.2,
+                  "size": 6,
+                  "style": "normal",
+                  "weight": 400,
                 },
+                "id": "stack-b",
+                "kind": "text",
+                "leadingTrim": false,
                 "pos": {
                   "x": 0,
                   "y": 0,
                 },
                 "size": {
-                  "height": 50,
-                  "width": 100,
+                  "height": 10,
+                  "width": 50,
                 },
+                "text": "Line",
+                "verticalAlign": "top",
               },
             ],
             "clip": true,
             "cornerRadius": 4,
             "id": "stack",
             "kind": "group",
+            "layout": {
+              "direction": "column",
+              "gap": 2,
+              "padding": [
+                3,
+                3,
+                3,
+                3,
+              ],
+              "type": "flex",
+            },
             "pos": {
               "x": 75,
               "y": 40,
@@ -4017,7 +3988,6 @@ exports[`compile output is stable kitchen-sink at 0.5x 1`] = `
   "width": 200,
 }
 `;
-
 exports[`compile output is stable kitchen-sink at 1x 1`] = `
 {
   "frames": [
@@ -4140,99 +4110,86 @@ exports[`compile output is stable kitchen-sink at 1x 1`] = `
             "verticalAlign": "top",
           },
           {
+            "background": {
+              "cornerRadius": 8,
+              "fills": [
+                {
+                  "color": "#ffffff22",
+                  "kind": "solid",
+                },
+              ],
+              "kind": "rect",
+              "pos": {
+                "x": 0,
+                "y": 0,
+              },
+              "size": {
+                "height": 100,
+                "width": 200,
+              },
+            },
             "children": [
               {
-                "cornerRadius": 8,
                 "fills": [
                   {
-                    "color": "#ffffff22",
+                    "color": "#f00",
                     "kind": "solid",
                   },
                 ],
+                "id": "stack-a",
                 "kind": "rect",
+                "layoutChild": {
+                  "width": "fill",
+                },
                 "pos": {
                   "x": 0,
                   "y": 0,
                 },
                 "size": {
-                  "height": 100,
-                  "width": 200,
+                  "height": 20,
+                  "width": 50,
                 },
               },
               {
-                "children": [
-                  {
-                    "fills": [
-                      {
-                        "color": "#f00",
-                        "kind": "solid",
-                      },
-                    ],
-                    "id": "stack-a",
-                    "kind": "rect",
-                    "layoutChild": {
-                      "width": "fill",
-                    },
-                    "pos": {
-                      "x": 0,
-                      "y": 0,
-                    },
-                    "size": {
-                      "height": 20,
-                      "width": 50,
-                    },
-                  },
-                  {
-                    "align": "left",
-                    "color": "#000",
-                    "font": {
-                      "family": "Inter",
-                      "lineHeight": 1.2,
-                      "size": 12,
-                      "style": "normal",
-                      "weight": 400,
-                    },
-                    "id": "stack-b",
-                    "kind": "text",
-                    "leadingTrim": false,
-                    "pos": {
-                      "x": 0,
-                      "y": 0,
-                    },
-                    "size": {
-                      "height": 20,
-                      "width": 100,
-                    },
-                    "text": "Line",
-                    "verticalAlign": "top",
-                  },
-                ],
-                "kind": "group",
-                "layout": {
-                  "direction": "column",
-                  "gap": 4,
-                  "padding": [
-                    6,
-                    6,
-                    6,
-                    6,
-                  ],
-                  "type": "flex",
+                "align": "left",
+                "color": "#000",
+                "font": {
+                  "family": "Inter",
+                  "lineHeight": 1.2,
+                  "size": 12,
+                  "style": "normal",
+                  "weight": 400,
                 },
+                "id": "stack-b",
+                "kind": "text",
+                "leadingTrim": false,
                 "pos": {
                   "x": 0,
                   "y": 0,
                 },
                 "size": {
-                  "height": 100,
-                  "width": 200,
+                  "height": 20,
+                  "width": 100,
                 },
+                "text": "Line",
+                "verticalAlign": "top",
               },
             ],
             "clip": true,
             "cornerRadius": 8,
             "id": "stack",
             "kind": "group",
+            "layout": {
+              "direction": "column",
+              "gap": 4,
+              "padding": [
+                6,
+                6,
+                6,
+                6,
+              ],
+              "type": "flex",
+            },
             "pos": {
               "x": 150,
               "y": 80,
@@ -4431,7 +4388,6 @@ exports[`compile output is stable kitchen-sink at 1x 1`] = `
   "width": 400,
 }
 `;
-
 exports[`compile output is stable minimal-card at 0.5x 1`] = `
 {
   "frames": [
@@ -4505,7 +4461,6 @@ exports[`compile output is stable minimal-card at 0.5x 1`] = `
   "width": 506,
 }
 `;
-
 exports[`compile output is stable minimal-card at 1x 1`] = `
 {
   "frames": [

@@ -282,6 +282,29 @@ describe("resolveLayout — flex", () => {
 		expect(resolvedInner.children[1].pos).toEqual({ x: 20, y: 5 }); // 5 + 10 + 5
 	});
 
+	test("a group background and border take the box layout resolved", () => {
+		const card = autoLayout(
+			createGroup([], {
+				size: { width: 100, height: 0 },
+				layoutChild: { width: 100, height: "hug" },
+				background: rect(10, 10),
+				border: rect(12, 12),
+			}),
+			{ direction: "column", padding: 5 },
+		);
+		const out = asGroup(resolveLayout(card, { measure }));
+		// Hugging produced a 10-high box (the padding); the decoration follows it
+		// and is not a layout child.
+		expect(out.size).toEqual({ width: 100, height: 10 });
+		expect(out.children).toHaveLength(0);
+		for (const decoration of [out.background, out.border])
+			expect(decoration).toMatchObject({
+				kind: "rect",
+				pos: out.pos,
+				size: out.size,
+			});
+	});
+
 	test("layout-less group folds its pos into children (static nesting)", () => {
 		// A static (no-layout) group at {50,50} holding a leaf at {10,10} relative.
 		const staticGroup = createGroup([rect(10, 10, { pos: { x: 10, y: 10 } })], {

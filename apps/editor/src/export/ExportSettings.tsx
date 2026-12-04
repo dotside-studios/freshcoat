@@ -79,10 +79,10 @@ import { useEditor } from "~/state/hooks";
 import CloseIcon from "~icons/mingcute/close-line";
 import DownloadIcon from "~icons/mingcute/download-2-line";
 import { CalibrateDialog } from "./CalibrateDialog";
-import { ChecksList } from "./Checks";
 import { printProfileFile } from "./calibrate";
 import { type Check, type CheckTarget, checksSummary } from "./checks";
 import type { ExportCollapsed, SettingsSectionId } from "./collapsed";
+import { ChecksList } from "./ExportChecks";
 import {
 	DESTINATION_LABEL,
 	fileNameExample,

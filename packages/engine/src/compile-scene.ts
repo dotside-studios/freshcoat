@@ -265,19 +265,53 @@ function lower(node: Node, ctx: BakeCtx, siblings: Node[] = []): DrawCommand {
 				stroke: node.stroke,
 				clip: node.mask,
 			};
-		case "group":
+		case "group": {
+			const children = [
+				...groupBackground(node, base),
+				...(node.background ? [lower(node.background, ctx)] : []),
+				...node.children.map((c) => lower(c, ctx, node.children)),
+			];
+			const border = node.border ? lower(node.border, ctx) : undefined;
+			if (!node.clip)
+				return {
+					...base,
+					op: "drawGroup",
+					...backdropClip(node),
+					...(node.isolate ? { isolate: true } : {}),
+					...(node.snap ? { snap: node.snap } : {}),
+					children: border ? [...children, border] : children,
+				};
+			const clip = groupClip(node);
+			if (!border)
+				return {
+					...base,
+					op: "drawGroup",
+					clip,
+					...(node.isolate ? { isolate: true } : {}),
+					...(node.snap ? { snap: node.snap } : {}),
+					children,
+				};
+			// A frame's outside border paints after the clipped content, so the
+			// clip does not cut it away and it keeps the old painting order. The
+			// composite effects stay on the outer group, as they did before.
 			return {
 				...base,
 				op: "drawGroup",
-				clip: groupClip(node),
-				...backdropClip(node),
+				...(node.backdropBlur && clip ? { backdropClip: clip } : {}),
 				...(node.isolate ? { isolate: true } : {}),
-				...(node.snap ? { snap: node.snap } : {}),
 				children: [
-					...groupBackground(node, base),
-					...node.children.map((c) => lower(c, ctx, node.children)),
+					{
+						op: "drawGroup",
+						pos: base.pos,
+						size: base.size,
+						...(clip ? { clip } : {}),
+						...(node.snap ? { snap: node.snap } : {}),
+						children,
+					},
+					border,
 				],
 			};
+		}
 		case "mask":
 			return lowerMask(node, base, ctx);
 		case "text":

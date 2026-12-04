@@ -15,7 +15,7 @@ import {
 	type PDFPage,
 	PDFRawStream,
 } from "pdf-lib";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { SheetLayoutError } from "../impose";
 import { MissingProfileError, readOutputProfile } from "../output-intent";
 import { planExport } from "../plan";
@@ -35,6 +35,7 @@ import {
 	type ItemRenderer,
 	inlinePool,
 	type JobItemResult,
+	type OutputSink,
 	PIECES_NEED_RASTER_PAGES,
 	REPORT_FILE_NAME,
 	type RenderRequest,
@@ -509,6 +510,77 @@ describe("runExportJob on this thread", () => {
 				undefined,
 			]);
 		});
+	});
+});
+
+describe("runExportJob with nothing to write", () => {
+	const pool = () => ({
+		size: 1,
+		render: vi.fn(async () => {
+			throw new Error("must not render");
+		}),
+		cancel: vi.fn(),
+	});
+	const countedSink = () => {
+		const add = vi.fn(async () => {});
+		const finish = vi.fn(async () => ({
+			kind: "zip-file" as const,
+			files: 0,
+			bytes: 0,
+		}));
+		let aborts = 0;
+		const sink: OutputSink = {
+			kind: "zip-file",
+			ready: Promise.resolve(),
+			add,
+			finish,
+			async abort() {
+				aborts++;
+			},
+			files: 0,
+			bytes: 0,
+		};
+		return { sink, add, finish, aborts: () => aborts };
+	};
+	const empty: ExportPreset = { ...preset, records: "selected", selected: [] };
+
+	it("aborts a caller's sink once for an empty plan", async () => {
+		const output = countedSink();
+		const result = await runExportJob(workspace, empty, {
+			pool: pool(),
+			sink: output.sink,
+		});
+		expect(result).toMatchObject({ items: [], cancelled: false });
+		expect(output.aborts()).toBe(1);
+		expect(output.add).not.toHaveBeenCalled();
+		expect(output.finish).not.toHaveBeenCalled();
+	});
+
+	it("aborts a caller's sink once when the template is missing", async () => {
+		const output = countedSink();
+		const result = await runExportJob({ ...workspace, templates: [] }, preset, {
+			pool: pool(),
+			sink: output.sink,
+		});
+		expect(result).toMatchObject({ items: [], cancelled: false });
+		expect(output.aborts()).toBe(1);
+		expect(output.add).not.toHaveBeenCalled();
+		expect(output.finish).not.toHaveBeenCalled();
+	});
+
+	it("aborts a caller's sink once for an empty plan already cancelled", async () => {
+		const output = countedSink();
+		const controller = new AbortController();
+		controller.abort();
+		const result = await runExportJob(workspace, empty, {
+			pool: pool(),
+			sink: output.sink,
+			signal: controller.signal,
+		});
+		expect(result).toMatchObject({ items: [], cancelled: true });
+		expect(output.aborts()).toBe(1);
+		expect(output.add).not.toHaveBeenCalled();
+		expect(output.finish).not.toHaveBeenCalled();
 	});
 });
 

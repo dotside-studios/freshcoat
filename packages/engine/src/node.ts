@@ -208,6 +208,13 @@ export type GroupNode = Transform & {
 	kind: "group";
 	children: Node[];
 	layout?: Layout;
+	// A rect painted behind the children at the group's post-layout box, inside
+	// `clip`. A frame's fill and inside or centre border use this so they track a
+	// parent's fill/hug sizing without taking part in the group's layout.
+	background?: RectNode;
+	// A rect painted after the children at the same box, outside `clip`. A
+	// clipping frame's outside stroke uses this so the clip does not cut it away.
+	border?: RectNode;
 	// Painted behind the children, across the group's own box, honoring
 	// `cornerRadius`/`cornerSmoothing`. A hug-height container can therefore carry
 	// its own background instead of a sibling rect sized to it — which otherwise

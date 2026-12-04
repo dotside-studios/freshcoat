@@ -176,7 +176,11 @@ make the decoder allocate a huge buffer.
 Eight node kinds — `rect | ellipse | path | image | bitmap | text | group |
 mask` — describe shapes, assets, text and composition. Nodes share positioning
 and compositing properties, with fills, strokes and other options appropriate
-to each kind. Groups support flex and grid layout.
+to each kind. Groups support flex and grid layout. Their optional `background`
+and `border` rects follow the resolved group box without affecting content
+layout. The background paints before the children, inside `clip`; the border
+paints after them, outside `clip`. Frame fills and borders use these fields to
+follow a parent's fill or hug sizing.
 
 A stroke's `align` (`center`, `inside` or `outside`) is honored on every
 stroked node. Rects, ellipses and masked images stroke their outline inset or

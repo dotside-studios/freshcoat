@@ -1058,8 +1058,10 @@ artwork beneath rather than knocking it out.
 
 A spot fill replaces every fill of the layer with one solid in `alt`, and a
 spot stroke drops a gradient for a solid. A spot stroke on a layer without a
-stroke draws nothing. A vector PDF paints each spot in a `/Separation` colour
-space whose tint transform runs from white to `alt` in RGB, with an
+stroke draws nothing. An inherited `spot.*.alt` also overrides a variant's
+`fill` or `stroke` color. Set `"spot": {}` in the variant to clear the spot ink,
+or replace `spot` to change it. A vector PDF paints each spot in a
+`/Separation` colour space whose tint transform runs from white to `alt` in RGB, with an
 overprinting ExtGState when asked. Raster outputs, Studio's canvas among them,
 paint what that transform gives at the tint: `alt` mixed with white, each
 channel `255 - (255 - c) * tint`, so a 0.5 tint of `#d4af37` paints `#ead79b`,
@@ -1497,6 +1499,7 @@ returns `VariantIssue`s with the variant id, the side, the element id and a path
 |---|---|
 | `variant_orphan_override` | a delta whose id is no element on its side; it is skipped when drawing |
 | `variant_empty_override` | a delta with empty `properties` and no other field |
+| `variant_shadowed_spot_override` | a delta's `fill` or `stroke` is painted over by an inherited `spot.*.alt`; clear or replace `spot` in the variant |
 
 ## Rendering
 
@@ -1630,6 +1633,14 @@ first and handing the map over is how a render gets the Google guess.
 
 `collectFontBytes(template, options)` is the declared-only form: the `fonts`
 map of `resolveTemplateFonts` with `fallback: null`.
+
+`templateFontRequests(template)` finds the same families as
+`collectFontRequests` and adds the template's current weights to declared
+Google css2 stylesheet URLs. This lets a saved descriptor load weights added
+by later edits. Italic rows are added only when the URL already has an `ital`
+axis. If the expanded request fails, `resolveTemplateFonts` retries the
+authored URL before reporting the family as missing. Use this list when
+building a font cache key or resolving fonts in a host application.
 
 A `google` / `fontsource` descriptor points at a **stylesheet**, not a font
 file, and what that stylesheet contains depends on who asks. Servers send an old

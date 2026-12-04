@@ -680,13 +680,12 @@ function lineHeightOf(authored: number | "auto" | undefined): {
 	return { lineHeight: authored ?? FALLBACK_LINE_HEIGHT };
 }
 
-// Frame → a group. fill/stroke/cornerRadius lower to a background rect (the
-// group's first child); clipsContent → the group's self-clip, with an outside
-// stroke moved to a rect beside the clipped group. When the frame
-// auto-layouts AND has a background, the background must stay out of the flow,
-// so it wraps in an outer static group [bg, inner layout group]; otherwise the
-// frame is the layout group (or a plain static group) directly — no redundant
-// nesting.
+// Frame → a group. fill/stroke/cornerRadius lower to a background rect on the
+// group's `background`, and clipsContent to the group's self-clip. An outside
+// stroke becomes the group's `border`, painted after the clipped content. Both
+// are rects outside the layout: resolveLayout sizes them to the box the frame
+// ends up with, so a parent grid/flex fill or hug resizes the fill and border
+// too.
 function compileFrameElement(
 	base: Base,
 	props: Record<string, unknown>,
@@ -720,6 +719,9 @@ function compileFrameElement(
 					...corners,
 				}
 			: null;
+	const border: RectNode | null = strokeOutside
+		? { kind: "rect", pos: { x: 0, y: 0 }, size, stroke, ...corners }
+		: null;
 
 	const rawChildren = (props.children as Element[] | undefined) ?? [];
 	const layout = mapLayout(props.layout as Layout | undefined, ratio);
@@ -727,10 +729,13 @@ function compileFrameElement(
 		const node = compileElement(child, ctx, ratio, scope);
 		return layout?.type === "grid" ? withFixedGridSize(node) : node;
 	});
-	const outer = {
+
+	return {
 		id: base.id,
+		kind: "group",
 		pos: base.pos,
 		size,
+		layout,
 		rotation: base.rotation,
 		opacity: base.opacity,
 		blendMode: base.blendMode,
@@ -744,68 +749,9 @@ function compileFrameElement(
 		clip,
 		...corners,
 		...(props.isolate === true ? { isolate: true } : {}),
-	};
-
-	const frame: GroupNode =
-		layout && bg
-			? {
-					...outer,
-					kind: "group",
-					children: [
-						bg,
-						{
-							kind: "group",
-							pos: { x: 0, y: 0 },
-							size,
-							layout,
-							children: childNodes,
-						},
-					],
-				}
-			: {
-					...outer,
-					kind: "group",
-					layout,
-					children: bg ? [bg, ...childNodes] : childNodes,
-				};
-	if (!strokeOutside) return frame;
-
-	const {
-		id,
-		pos,
-		rotation,
-		opacity,
-		blendMode,
-		shadow,
-		blur,
-		backdropBlur,
-		adjust,
-		halftone,
-		grain,
-		layoutChild,
-		isolate,
-		...content
-	} = frame;
-	return {
-		id,
-		pos,
-		size,
-		rotation,
-		opacity,
-		blendMode,
-		shadow,
-		blur,
-		adjust,
-		halftone,
-		grain,
-		layoutChild,
-		...(isolate ? { isolate } : {}),
-		...(backdropBlur ? { backdropBlur, ...corners } : {}),
-		kind: "group",
-		children: [
-			{ ...content, pos: { x: 0, y: 0 } },
-			{ kind: "rect", pos: { x: 0, y: 0 }, size, stroke, ...corners },
-		],
+		...(bg ? { background: bg } : {}),
+		...(border ? { border } : {}),
+		children: childNodes,
 	};
 }
 

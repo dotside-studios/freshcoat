@@ -2080,6 +2080,39 @@ describe("validate warnings", () => {
 	});
 });
 
+describe("validate warnings for a spot variant", () => {
+	test("surfaces a fill shadowed by an inherited spot alt", async () => {
+		const spotted = card({ format_version: "1.7" });
+		spotted.template_data[0]!.elements.push({
+			id: "ink",
+			type: "rect",
+			pos: { x: 10, y: 40 },
+			size: { width: 40, height: 30 },
+			properties: {
+				fill: "#FF3B1D",
+				spot: { fill: { spot: "Riso Vermilion", alt: "#FF3B1D" } },
+			},
+		});
+		spotted.variants = [
+			{
+				id: "cool",
+				label: "Cool",
+				overrides: [
+					{
+						name: "front",
+						elements: [{ id: "ink", properties: { fill: "#00E5FF" } }],
+					},
+				],
+			},
+		];
+		await box.write("spot-variant.json", JSON.stringify(spotted));
+		const run = await box.run("validate", "spot-variant.json");
+		expect(run.code).toBe(0);
+		expect(run.stderr).toContain("spot.fill.alt");
+		expect(run.stderr).toContain("(variant_shadowed_spot_override)");
+	});
+});
+
 describe("validate warnings for a CR80 card", () => {
 	function printed(safeArea?: number): Template {
 		const base = card({

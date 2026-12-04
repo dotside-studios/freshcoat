@@ -130,6 +130,47 @@ describe("templateHints", () => {
 		expect(hints.map((h) => h.kind)).toEqual(["variant"]);
 	});
 
+	test("reports a variant paint shadowed by an inherited spot alt", () => {
+		const ink = {
+			id: "ink",
+			type: "rect",
+			pos: { x: 0, y: 0 },
+			size: { width: 20, height: 20 },
+			properties: {
+				fill: "#FF3B1D",
+				spot: { fill: { spot: "Riso Vermilion", alt: "#FF3B1D" } },
+			},
+		} as Element;
+		const t = card(
+			{
+				format_version: "1.7",
+				variants: [
+					{
+						id: "v",
+						label: "V",
+						overrides: [
+							{
+								name: "front",
+								elements: [{ id: "ink", properties: { fill: "#00E5FF" } }],
+							},
+						],
+					},
+				],
+			} as never,
+			[ink],
+		);
+		expect(templateHints(t)).toMatchObject([
+			{
+				kind: "variant",
+				issue: {
+					code: "variant_shadowed_spot_override",
+					elementId: "ink",
+					shadowed: ["fill"],
+				},
+			},
+		]);
+	});
+
 	test("reports a format newer than read and one declared too low", () => {
 		expect(templateHints(card({ format_version: "1.99" }))).toEqual([
 			{ kind: "format_newer", declared: "1.99" },

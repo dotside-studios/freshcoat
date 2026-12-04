@@ -12,8 +12,8 @@ import {
 	screen,
 } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { ChecksList } from "~/export/Checks";
 import { exportChecks } from "~/export/checks";
+import { ChecksList } from "~/export/ExportChecks";
 import { type GlyphWorker, useGlyphPreflight } from "~/export/glyph-client";
 import type { GlyphWorkerRequest } from "~/export/protocol";
 

@@ -563,7 +563,13 @@ function VariantIssueRow({
 			>
 				{issue.code === "variant_orphan_override"
 					? VARIANT_UI.orphan(label, layer, issue.side)
-					: VARIANT_UI.empty(label, layer)}
+					: issue.code === "variant_shadowed_spot_override"
+						? VARIANT_UI.shadowed(
+								label,
+								layer,
+								issue.shadowed ?? ["fill", "stroke"],
+							)
+						: VARIANT_UI.empty(label, layer)}
 			</Entry>
 		</li>
 	);

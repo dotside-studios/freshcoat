@@ -50,6 +50,7 @@ uses the production build with test probes rather than the development server.
 |---|---|
 | `FRESHCOAT_PORT` | Test server port; defaults to 3010 |
 | `FRESHCOAT_PREVIEW=1` | Builds with `vite build --mode e2e` and tests the production output |
+| `FRESHCOAT_E2E_MOD=Meta` | Uses macOS shortcuts for Firefox/WebKit runs; leave unset for Chromium and Linux |
 | `PLAYWRIGHT_CHROMIUM_EXECUTABLE` | Uses a supplied Chromium executable |
 | `FRESHCOAT_SHOTS=<dir>` | Also saves print-settings pictures |
 | `GRADIENT_SHOTS=<dir>` | Also saves gradient-handle pictures |

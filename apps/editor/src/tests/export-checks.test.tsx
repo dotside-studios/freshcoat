@@ -1,8 +1,8 @@
 import type { RasterizedSide } from "@freshcoat-js/workspace/export";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, test } from "vitest";
-import { ChecksBadge, ChecksList } from "~/export/Checks";
 import { checksSummary, exportChecks } from "~/export/checks";
+import { ChecksBadge, ChecksList } from "~/export/ExportChecks";
 
 afterEach(cleanup);
 
